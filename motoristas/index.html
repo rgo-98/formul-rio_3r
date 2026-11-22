@@ -386,7 +386,7 @@
   // com mais de uma conta Google logada no aparelho, a consulta com cookies falha.
   function consultar(id) {
     const ctl = new AbortController();
-    const t = setTimeout(() => ctl.abort(), 15000);
+    const t = setTimeout(() => ctl.abort(), 8000);
     return fetch(SCRIPT_URL + '?confirma=' + encodeURIComponent(id) + '&callback=cb&t=' + Date.now(),
                  { credentials: 'omit', cache: 'no-store', signal: ctl.signal })
       .then(r => r.text())
@@ -415,9 +415,9 @@
       await fetch(SCRIPT_URL, { method: 'POST', mode: 'no-cors', body: JSON.stringify(dados) });
       info('Conferindo se a loja recebeu…');
       let status = 'pendente';
-      for (let i = 0; i < 30 && status === 'pendente'; i++) {
+      for (let i = 0; i < 40 && status === 'pendente'; i++) {
         status = await consultar(envioId);
-        if (status === 'pendente') await esperar(3000);
+        if (status === 'pendente') await esperar(2000);
       }
       if (status === 'ok') { info(''); travar(false); return concluir(dados); }
       if (status.indexOf('erro') === 0) { envioId = null; mostrarErro('A loja não conseguiu gravar: ' + status.slice(6) + ' Avise o escritório.'); }
