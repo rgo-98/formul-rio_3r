@@ -382,18 +382,17 @@
   function info(t) { $('info').textContent = t; $('info').classList.toggle('show', !!t); }
   function travar(sim) { enviando = sim; $('enviar').disabled = sim; $('enviar').textContent = sim ? 'Enviando…' : 'Registrar entrega'; atualizarFalta(); }
 
-  // Pergunta ao script se o registro foi gravado (JSONP: funciona de qualquer site)
+  // Pergunta ao script se o registro foi gravado. Vai sem cookies de proposito:
+  // com mais de uma conta Google logada no aparelho, a consulta com cookies falha.
   function consultar(id) {
-    return new Promise(ok => {
-      const cb = 'cb' + Date.now() + Math.floor(Math.random() * 1e6);
-      const s = document.createElement('script');
-      const fim = r => { delete window[cb]; s.remove(); clearTimeout(t); ok(r); };
-      const t = setTimeout(() => fim('pendente'), 15000);
-      window[cb] = r => fim((r && r.status) || 'pendente');
-      s.onerror = () => fim('pendente');
-      s.src = SCRIPT_URL + '?confirma=' + encodeURIComponent(id) + '&callback=' + cb + '&t=' + Date.now();
-      document.head.append(s);
-    });
+    const ctl = new AbortController();
+    const t = setTimeout(() => ctl.abort(), 15000);
+    return fetch(SCRIPT_URL + '?confirma=' + encodeURIComponent(id) + '&callback=cb&t=' + Date.now(),
+                 { credentials: 'omit', cache: 'no-store', signal: ctl.signal })
+      .then(r => r.text())
+      .then(txt => { const m = txt.match(/\((\{.*\})\)\s*$/); return (m && JSON.parse(m[1]).status) || 'pendente'; })
+      .catch(() => 'pendente')
+      .finally(() => clearTimeout(t));
   }
   const esperar = ms => new Promise(r => setTimeout(r, ms));
 
